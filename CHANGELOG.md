@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 — 21 Dec 2026
+
+- Fix: the Settings and History tabs were rebuilt every second on Timeline (the portal's profile card updates its Actual Time each second), which closed an open dropdown and reset the scroll position. New data now refreshes only the views that use it; Settings re-renders only when a setting changes.
+- Fix: History no longer rebuilds every minute while on shift (now every 5 minutes), and the Attendance Record table is re-read only when its rows change.
+- The scroll position of the card, and of the History day table, is kept when a tab refreshes.
+- History: the card widens to 464 px on the History tab, so the day table fits without sideways scrolling and notes such as "Alternate Saturday" show in full. Today and Settings keep the 384 px width.
+- The portal values are saved to the browser on a real change or every 30 seconds, not on every tick of the portal clock.
+
 ## 0.10.0 — 21 Dec 2026
 
 - Install: the portal rule is now one line, `EGPST.start();`. The code is added to the rule as a module (from a URL, or from a local shared rule). Loading the file alone starts nothing, and calling `EGPST.start()` twice still shows one card.

@@ -32,6 +32,9 @@ button,select{font:inherit;color:inherit}
 .compact .dk{min-width:0;grid-template-columns:auto auto;padding:8px 12px 10px}.compact .dk-sub,.compact .dk-chev{display:none}.compact .dk-big{font-size:16px}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:min(420px,calc(100vw - 32px));background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-size:13px;box-shadow:var(--shadow)}
 .drawer{position:fixed;width:min(384px,calc(100vw - 24px));max-height:calc(100vh - 150px);background:var(--bg);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;animation:pop .14s ease-out}
+/* History needs room for its day table without sideways scrolling */
+.drawer.tab-history{width:min(464px,calc(100vw - 24px))}
+.tab-history .tbl td.nc{max-width:136px}
 .drawer.pos-br{right:16px;bottom:64px}.drawer.pos-bl{left:16px;bottom:16px}.drawer.pos-tr{right:16px;top:76px}.drawer.pos-tl{left:16px;top:76px}
 @keyframes pop{from{transform:translateY(6px);opacity:.7}}
 .dr-head{display:flex;align-items:center;gap:10px;padding:12px 10px 10px 14px;cursor:move;user-select:none;touch-action:none}

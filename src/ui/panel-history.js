@@ -31,7 +31,8 @@ function shortNote(n) { return n.replace(/\s*-\s*Approved.*$/i, '').replace(/\s*
 
 export function renderHistory(S, fr) {
   const p = $('[data-pane=history]'), pr = state.prefs, c = ctx(), hist = state.hist;
-  const key = (hist ? hist.at : 0) + '|' + pr.shiftH + pr.clock + pr.tz + pr.checkinBy + '|' + Math.floor(S.worked / 60) + S.st;
+  // Today's live hours refresh every 5 minutes, not every minute.
+  const key = (hist ? hist.at : 0) + '|' + pr.shiftH + pr.clock + pr.tz + pr.checkinBy + '|' + Math.floor(S.worked / 300) + S.st;
   if (state.keys.history === key) return;
   state.keys.history = key;
   const m = histModel(hist, S, fr, c);
@@ -58,6 +59,7 @@ export function renderHistory(S, fr) {
       '<td class="r">' + (diff == null ? '<span class="muted">—</span>' : '<span class="' + (diff >= 0 ? 'ok' : 'warn') + '">' + sdur(diff) + '</span>') + '</td>' +
       '<td class="nc">' + (d.wfh > 0 ? '<span class="tag wfh">WFH</span> ' : '') + (note ? '<span class="tag note" title="' + esc(note) + '">' + esc(shortNote(note)) + '</span>' : '') + '</td></tr>';
   }).join('');
+  const oldBox = p.querySelector('[data-k=daysbox]'), left = oldBox ? oldBox.scrollLeft : 0;
   p.innerHTML = '<p class="src">From the Attendance Record rows (as loaded on that page), read ' + clockOf(hist.at) + '. Hours use the portal’s Actual hour(s); * means calculated from punches.' + (hist.total ? ' Portal total: ' + esc(hist.total) + '.' : '') + '</p>' +
     '<h3>This week <small>' + dur(m.weekTotal) + ' of ' + dur(m.weekTarget) + '</small></h3>' + week +
     '<h3>Loaded period <small>' + esc(dayLabel(parseKey(m.days[0].date))) + ' to ' + esc(dayLabel(parseKey(m.days[m.days.length - 1].date))) + '</small></h3>' +
@@ -67,5 +69,6 @@ export function renderHistory(S, fr) {
         ['Days with portal notes', String(m.noteDays)], ['WFH days', String(m.wfhDays)],
         ['Missing check-outs', String(m.missing), m.missing ? 'warn' : ''], ['Late check-ins', String(m.late) + '<small>after ' + tod(c.limit) + '</small>', m.late ? 'warn' : '']]) +
     '<h3>Daily hours <small>dashed line = ' + pr.shiftH + 'h shift</small></h3><div class="chart">' + chartSVG(m.cal, shift) + '</div>' +
-    '<h3>Days <small>' + m.days.length + ' dates</small></h3><div class="box"><table class="tbl"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th><th class="r">vs shift</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    '<h3>Days <small>' + m.days.length + ' dates</small></h3><div class="box" data-k="daysbox"><table class="tbl"><thead><tr><th>Date</th><th>In</th><th>Out</th><th class="r">Hours</th><th class="r">vs shift</th><th>Note</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  if (left) p.querySelector('[data-k=daysbox]').scrollLeft = left;
 }

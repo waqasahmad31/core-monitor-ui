@@ -2,7 +2,7 @@
 
 A personal attendance tool for Global Portal (eGP). On every portal page it shows a live card with the shift countdown, the time to leave, a shift track, the key numbers, and the full history from Attendance Record. It never changes or hides anything on the portal.
 
-**Version:** 0.10.0 (1.0.0 after QA on the portal)
+**Version:** 0.10.1 (1.0.0 after QA on the portal)
 
 ## What it does
 
@@ -48,7 +48,7 @@ The rule holds one line of JavaScript. The code comes from a module that User Ja
 4. **Save, enable the rule, and refresh the portal with Ctrl+F5.** The card appears at the bottom left.
 5. **Load the data once.** Open Attendance Record (More Info on the Timeline profile card) to load today's punches and the history. Opening Timeline reads the portal's Actual and Active time.
 
-**Check:** in the browser console (F12), `EGPST.version` returns the installed version, for example `'0.10.0'`.
+**Check:** in the browser console (F12), `EGPST.version` returns the installed version, for example `'0.10.1'`.
 
 Loading the module alone starts nothing; only `EGPST.start();` does. Calling it twice still shows one card.
 

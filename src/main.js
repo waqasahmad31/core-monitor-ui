@@ -23,8 +23,16 @@ function onAttendance() { return location.hash.split('?')[0] === ATT_ROUTE; }
 function onTimeline() { return /^#\/home(\/Timeline)?$/i.test(location.hash.split('?')[0]); }
 
 // Attendance Record table -> today's sessions + the period, both cached for other pages.
+// Clears cached render keys of the data views; Settings and the card position are kept, so an open
+// dropdown or a dragged card is not disturbed by new data.
+function dataChanged() { state.keys = { settings: state.keys.settings, place: state.keys.place }; }
+
 function ingestTable(table) {
-  const fr = frame(nowMs()), raw = readRows(rowsFromTable(table)), wd = workDays(raw);
+  const rows = rowsFromTable(table), fr = frame(nowMs());
+  const sig = fr.work + '|' + JSON.stringify(rows);
+  if (sig === state.tableSig) return;
+  state.tableSig = sig;
+  const raw = readRows(rows), wd = workDays(raw);
   const w = wd.filter(function (x) { return x.date === fr.work; })[0];
   const s = w ? sessionsOf(w.punches) : { list: [], reset: false };
   state.day = { work: fr.work, sessions: s.list, notes: w ? w.notes : [], reset: s.reset, at: nowMs() };
@@ -38,7 +46,7 @@ function ingestTable(table) {
     })
   };
   store.set('history', state.hist);
-  state.keys = {};
+  dataChanged();
 }
 
 // Read-only watching: the attendance table (debounced MutationObserver) and the Timeline profile card text.
@@ -69,7 +77,14 @@ function observe() {
       if (t !== state.portalText) {
         state.portalText = t;
         const r = readPortalText(t);
-        if (r) { state.portal = Object.assign(r, { work: frame(nowMs()).work, at: nowMs() }); store.set('portal', state.portal); state.keys = {}; }
+        if (r) {
+          const prev = state.portal, now = nowMs();
+          state.portal = Object.assign(r, { work: frame(now).work, at: now });
+          // Save on a real change (check-in/out, shift, new day) or every 30 s, not on each tick of the portal clock.
+          const same = prev && prev.work === r.work && prev.lastIn === r.lastIn && prev.out === r.out && prev.shift === r.shift;
+          if (!same || now - (state.portalSaved || 0) > 30000) { store.set('portal', state.portal); state.portalSaved = now; }
+          if (!same) dataChanged();
+        }
       }
     }
   } else state.portalText = '';
@@ -107,9 +122,11 @@ function tick() {
   put($('[data-k=foot]'), S.source === 'table' ? 'Live from Attendance Record'
     : S.source === 'portal' ? 'From the Timeline card, ' + clockOf(S.at)
     : S.source === 'cache' ? 'From Attendance Record, ' + clockOf(S.at) : 'No data yet today');
+  const body = $('.dr-body'), top = body.scrollTop;
   if (state.curTab === 'today') renderToday(S, fr);
   else if (state.curTab === 'history') renderHistory(S, fr);
   else renderSettings();
+  if (body.scrollTop !== top) body.scrollTop = top;
 }
 
 function emitPrefs() { try { window.dispatchEvent(new CustomEvent('egpst:prefs', { detail: Object.assign({}, state.prefs) })); } catch (e) { /* old browser */ } }

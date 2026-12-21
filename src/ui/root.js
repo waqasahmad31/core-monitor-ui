@@ -92,7 +92,7 @@ function enableDrag() {
 export function placeCard(S) {
   const c = $('.drawer'), p = state.prefs;
   if (state.dragging) return;
-  c.className = 'drawer st-' + S.st + (p.cardXY ? '' : ' pos-' + p.dock) + ' sz-' + p.cardSize;
+  c.className = 'drawer st-' + S.st + (p.cardXY ? '' : ' pos-' + p.dock) + ' sz-' + p.cardSize + ' tab-' + state.curTab;
   if (p.cardXY) {
     const w = c.offsetWidth || 384;
     c.style.left = Math.min(Math.max(4, p.cardXY.x), window.innerWidth - w - 4) + 'px';

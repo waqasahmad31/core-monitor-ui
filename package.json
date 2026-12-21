@@ -1,6 +1,6 @@
 {
   "name": "egp-shift-tracker",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "type": "module",
   "description": "Live shift time, check-in limit and attendance history for Global Portal. Local only: no network calls, no login token, no portal changes.",
