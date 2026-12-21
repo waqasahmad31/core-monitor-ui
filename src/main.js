@@ -1,0 +1,147 @@
+// Boot, read-only page watching, the 1-second tick and the small public API (window.EGPST).
+import { state, ctx, VERSION } from './app/state.js';
+import { store, loadPrefs, DEFAULTS, NS } from './app/store.js';
+import { remind } from './app/reminder.js';
+import { configureTime, frame, dayLabel, clockOf } from './core/time.js';
+import { rowsFromTable, readRows, workDays } from './core/parse.js';
+import { sessionsOf, statsOf, sessionSummary, portalSummary, unknownSummary } from './core/calc.js';
+import { readPortalText } from './core/portal.js';
+import { buildRoot, setOpen, placeCard } from './ui/root.js';
+import { $, put, themeName, darkMQ, STATUS } from './ui/dom.js';
+import { renderDock } from './ui/dock.js';
+import { renderToday } from './ui/today.js';
+import { renderHistory } from './ui/panel-history.js';
+import { renderSettings } from './ui/settings.js';
+
+const PORTAL_HOST = 'globalportal.mtbc.com';
+const ATT_ROUTE = '#/time-absence/attendence-record';
+// Development preview only (dev/preview.html): a mock page and a simulated clock. Ignored on the portal.
+const PREVIEW = !!window.__EGPST_PREVIEW__ && location.host !== PORTAL_HOST;
+function nowMs() { return PREVIEW && typeof window.__EGPST_CLOCK__ === 'function' ? window.__EGPST_CLOCK__() : Date.now(); }
+
+function onAttendance() { return location.hash.split('?')[0] === ATT_ROUTE; }
+function onTimeline() { return /^#\/home(\/Timeline)?$/i.test(location.hash.split('?')[0]); }
+
+// Attendance Record table -> today's sessions + the period, both cached for other pages.
+function ingestTable(table) {
+  const fr = frame(nowMs()), raw = readRows(rowsFromTable(table)), wd = workDays(raw);
+  const w = wd.filter(function (x) { return x.date === fr.work; })[0];
+  const s = w ? sessionsOf(w.punches) : { list: [], reset: false };
+  state.day = { work: fr.work, sessions: s.list, notes: w ? w.notes : [], reset: s.reset, at: nowMs() };
+  store.set('today', state.day);
+  state.hist = {
+    work: fr.work, total: raw.total, at: nowMs(),
+    days: wd.map(function (x) {
+      const r = sessionsOf(x.punches), st = statsOf(r.list, null);
+      return { date: x.date, dayName: x.dayName, firstIn: st.firstIn, lastOut: st.lastOut, worked: st.worked, actual: x.actual, wfh: st.wfh,
+        breakN: st.breakN, breaks: st.breaks, sessions: r.list.length, open: st.open, notes: x.notes };
+    })
+  };
+  store.set('history', state.hist);
+  state.keys = {};
+}
+
+// Read-only watching: the attendance table (debounced MutationObserver) and the Timeline profile card text.
+function observe() {
+  if (!state.host || !state.host.isConnected) {
+    if (!document.body) return;
+    if (!state.host) buildRoot(); else document.body.appendChild(state.host);
+  }
+  const table = onAttendance() ? document.querySelector('.main-attendance-table') : null;
+  if (table && state.watchedTable !== table) {
+    if (state.tableObs) state.tableObs.disconnect();
+    let pending = 0;
+    state.tableObs = new MutationObserver(function () {
+      clearTimeout(pending);
+      pending = setTimeout(function () { ingestTable(table); tick(); }, 150);
+    });
+    state.tableObs.observe(table, { childList: true, subtree: true, characterData: true });
+    state.watchedTable = table;
+    ingestTable(table);
+  } else if (!table && state.watchedTable) {
+    if (state.tableObs) state.tableObs.disconnect();
+    state.tableObs = null; state.watchedTable = null;
+  }
+  if (onTimeline()) {
+    const w = document.querySelector('app-personal-info-widget');
+    if (w) {
+      const t = w.textContent;
+      if (t !== state.portalText) {
+        state.portalText = t;
+        const r = readPortalText(t);
+        if (r) { state.portal = Object.assign(r, { work: frame(nowMs()).work, at: nowMs() }); store.set('portal', state.portal); state.keys = {}; }
+      }
+    }
+  } else state.portalText = '';
+}
+
+// Best source for "now": the live table, then the Timeline card, then today's cache.
+function pick(fr) {
+  const c = ctx();
+  if (state.watchedTable && state.day) {
+    if (state.day.work !== fr.work) ingestTable(state.watchedTable);
+    return sessionSummary(state.day, fr.t, 'table', c);
+  }
+  if (onTimeline() && state.portal && state.portal.work === fr.work) return portalSummary(state.portal, fr.t, nowMs(), c);
+  const cached = store.get('today', null);
+  if (cached && cached.work === fr.work && Array.isArray(cached.sessions)) { state.day = cached; return sessionSummary(cached, fr.t, 'cache', c); }
+  if (state.portal && state.portal.work === fr.work) return portalSummary(state.portal, fr.t, nowMs(), c);
+  return unknownSummary(fr.t, c);
+}
+
+function tick() {
+  observe();
+  if (!state.root) return;
+  const fr = frame(nowMs()), S = pick(fr), p = state.prefs;
+  remind(S, fr);
+  if (document.hidden) return;
+  const w = $('.w'); if (w.getAttribute('data-t') !== themeName()) w.setAttribute('data-t', themeName());
+  renderDock(S);
+  if (state.lastStatus !== S.st) { put($('[data-k=live]'), 'Attendance status: ' + STATUS[S.st]); state.lastStatus = S.st; }
+  $('.drawer').hidden = !state.isOpen;
+  if (!state.isOpen) return;
+  placeCard(S);
+  put($('[data-k=status]'), STATUS[S.st]);
+  put($('[data-k=title]'), dayLabel(fr.ymd));
+  put($('[data-k=hsub]'), p.shiftH + 'h shift, ' + p.tz);
+  put($('[data-k=foot]'), S.source === 'table' ? 'Live from the Attendance Record table. Estimate only.'
+    : S.source === 'portal' ? 'From the Timeline profile card, read ' + clockOf(S.at) + '.'
+    : S.source === 'cache' ? 'From the Attendance Record, read ' + clockOf(S.at) + '.' : 'No data loaded yet today.');
+  if (state.curTab === 'today') renderToday(S, fr);
+  else if (state.curTab === 'history') renderHistory(S, fr);
+  else renderSettings();
+}
+
+function emitPrefs() { try { window.dispatchEvent(new CustomEvent('egpst:prefs', { detail: Object.assign({}, state.prefs) })); } catch (e) { /* old browser */ } }
+function applyPrefs() { configureTime({ tz: state.prefs.tz, clock: state.prefs.clock }); state.keys = {}; }
+function setPref(k, v) { state.prefs[k] = v; store.set('prefs', state.prefs); applyPrefs(); emitPrefs(); tick(); }
+function resetPrefs() { state.prefs = Object.assign({}, DEFAULTS); store.set('prefs', state.prefs); applyPrefs(); emitPrefs(); tick(); }
+
+function start() {
+  if (window.EGPST) return; // already running (e.g. two rules enabled)
+  if (location.host !== PORTAL_HOST && !PREVIEW) return;
+  state.prefs = loadPrefs();
+  state.isOpen = state.prefs.view !== 'dock';
+  state.hist = store.get('history', null);
+  state.portal = store.get('portal', null);
+  applyPrefs();
+  state.actions = { setPref: setPref, resetPrefs: resetPrefs, tick: tick, open: function (tab) { if (state.root) setOpen(true, tab || 'today', true); } };
+
+  document.addEventListener('keydown', function (e) {
+    if (!(e.altKey && e.shiftKey && (e.code === 'KeyA' || e.key === 'A' || e.key === 'a'))) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (state.root) { setOpen(!state.isOpen, null, true); e.preventDefault(); }
+  });
+  window.addEventListener('storage', function (e) { if (e.key === NS + 'prefs') { state.prefs = loadPrefs(); applyPrefs(); tick(); } });
+  window.addEventListener('hashchange', function () { setTimeout(tick, 50); });
+  window.addEventListener('resize', function () { state.keys.place = null; tick(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
+  if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', tick);
+
+  window.EGPST = { version: VERSION, setPref: setPref, resetPrefs: resetPrefs, open: state.actions.open };
+  function boot() { tick(); setInterval(tick, 1000); emitPrefs(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+}
+
+start();

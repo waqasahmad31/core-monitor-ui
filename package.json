@@ -1,0 +1,14 @@
+{
+  "name": "egp-shift-tracker",
+  "version": "0.9.0",
+  "private": true,
+  "type": "module",
+  "description": "Live shift time, check-in limit and attendance history for Global Portal. Local only: no network calls, no login token, no portal changes.",
+  "scripts": {
+    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "verify": "node --test && node scripts/build.mjs && node scripts/check.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
