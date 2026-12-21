@@ -1,15 +1,31 @@
 # Changelog
 
+## 0.10.0 — 21 Dec 2026
+
+- Install: the portal rule is now one line, `EGPST.start();`. The code is added to the rule as a module (from a URL, or from a local shared rule). Loading the file alone starts nothing, and calling `EGPST.start()` twice still shows one card.
+- Key numbers in both Compact and Full size: Actual Time, Active Time, Check-In, Check-Out, Remaining and Breaks. Active Time is the portal's value from the last Timeline read today, with the time it was read. In Full size, the list continues with expected out, sessions, longest session, office and WFH time, and the check-in limit.
+- Shift progress: the progress bar and the shift track are now one element. With punches it shows sessions, breaks and overtime; with only the Timeline values it shows check-in to leave time; before check-in it is hidden. The empty "built from the punches" message and its button are gone.
+- Refreshed card design: segmented tabs, a larger countdown, key numbers as tiles with a short note under each value, a lighter header and a shorter footer. The legend under the shift progress shows in Full size only.
+- README, CHANGELOG and the dev preview are in English.
+- The repository is public: the test fixtures use synthetic punch times, the dev preview uses a sample employee, and the README has no local user paths.
+- README: install with the module URL from this repository and one line in the rule.
+
+## 0.9.1 — 21 Dec 2026
+
+- Fix: characters such as `—`, `’` and `−` showed up as `â€"` on the card. Windows PowerShell 5.1 reads a UTF-8 file without a BOM as ANSI when it is copied with `Get-Content`. The `dist` file is now ASCII only (non-ASCII characters are `\uXXXX` escapes), so it pastes correctly however it is copied.
+- New `npm run check` rule: "ASCII only".
+- The README's PowerShell command uses `-Encoding UTF8`.
+
 ## 0.9.0 — 21 Dec 2026
 
-Pehla build, portal par QA ke liye.
+First build, for QA on the portal.
 
-- Live card har portal page par, bina click: default neeche left, Compact. Drag, jagah yaad rehti hai, Full details, minimize/dock, Alt+Shift+A.
-- Today: countdown, Leave at, progress, shift track, 12 detail values, sessions, breaks, portal values aur farq.
-- Check-in limit portal ke "Shift Time" se: check-in se pehle countdown, baad mein early/late, History mein late check-ins.
-- History: is hafta, loaded period summary, daily hours chart, dinon ka table, missing check-outs.
-- End-of-shift reminder (default 10 min pehle): notification ya page par message, din mein ek dafa.
-- Settings: 6 themes, latest check-in, shift length, 12/24 ghante, seconds, reminder, timezone, card size, position, on-load view, dock size.
-- Har waqt `Asia/Karachi` mein (browser US Eastern par hone se jo "Leave at 9:09 am" bug tha, woh nahi).
-- Safety: koi network call, eval, token ya cookie nahi; portal DOM mein koi tabdeeli nahi (`npm run check`).
-- 25 unit tests, live Attendance Record aur profile card ki shakal ke fixtures ke saath.
+- Live card on every portal page with no click needed: bottom left and Compact by default. Drag, remembered position, Full details, minimize to a dock, Alt+Shift+A.
+- Today: countdown, Leave at, progress, shift track, 12 detail values, sessions, breaks, portal values and the difference.
+- Check-in limit from the portal's "Shift Time": a countdown before check-in, early or late after it, and late check-ins in History.
+- History: this week, a summary of the loaded period, a daily hours chart, a table of days, missing check-outs.
+- End-of-shift reminder (10 minutes before by default): a notification or an on-page message, once a day.
+- Settings: 6 themes, latest check-in, shift length, 12 or 24 hour clock, seconds, reminder, timezone, card size, position, view on load, dock size.
+- All times in `Asia/Karachi` (fixes the "Leave at 9:09 am" bug that came from the browser running on US Eastern time).
+- Safety: no network calls, eval, token or cookies; no changes to the portal DOM (`npm run check`).
+- 25 unit tests, with fixtures in the shape of the live Attendance Record and profile card.

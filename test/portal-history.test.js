@@ -32,10 +32,10 @@ function histFrom(rows) {
 
 test('history: period summary uses the portal Actual hours and skips today in progress', () => {
   const fr = { work: '12/21/2026', ymd: [2026, 12, 21], t: 14 * H };
-  const S = { source: 'table', st: 'live', worked: 3 * H, live: true, lastOut: null, firstIn: 11 * H + 9 * 60, sessions: [{}] };
+  const S = { source: 'table', st: 'live', worked: 3 * H, live: true, lastOut: null, firstIn: 11 * H + 10 * 60, sessions: [{}] };
   const m = histModel(histFrom(liveRows), S, fr, { shiftH: 8, limit: 16 * H });
   assert.equal(m.done, 3);
-  assert.equal(m.total, (8 * H + 11 * 60 + 57) + (8 * H + 20 * 60 + 41) + (8 * H + 31));
+  assert.equal(m.total, (8 * H + 10 * 60) + (8 * H + 20 * 60) + 8 * H);
   assert.equal(m.met, 3);
   assert.equal(m.noteDays, 1);
   assert.equal(m.late, 0);
@@ -47,7 +47,7 @@ test('history: period summary uses the portal Actual hours and skips today in pr
 test('history: late check-ins counted against the limit', () => {
   const fr = { work: '12/22/2026', ymd: [2026, 12, 22], t: 10 * H };
   const m = histModel(histFrom(liveRows), null, fr, { shiftH: 8, limit: 11 * H });
-  assert.equal(m.late, 2, '11:02 and 11:09:45 are after 11:00; the 21st (missing check-out) is not a completed day');
+  assert.equal(m.late, 2, '11:05 and 11:10 are after 11:00; the 21st (missing check-out) is not a completed day');
   assert.equal(m.missing, 1);
   assert.equal(m.done, 3);
 });

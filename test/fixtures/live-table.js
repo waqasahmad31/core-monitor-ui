@@ -1,4 +1,4 @@
-// Rows in the exact shape seen on the live Attendance Record page (21 Dec 2026), as rowsFromTable() returns them.
+// Synthetic rows in the exact shape of the live Attendance Record page, as rowsFromTable() returns them.
 // Cells: Sr #, Date, Day, Time, Check In/Out, Actual hour(s), Salary hour(s), Extra hour(s)
 function p(sr, date, day, time, io, actual, wfh) {
   return { cells: [String(sr), date, day, time, io, actual || '', actual || '', ''], wfh: !!wfh };
@@ -8,15 +8,15 @@ function note(sr, date, day, text) {
 }
 
 export const liveRows = [
-  p(28, '12/16/2026', 'Wednesday', '11:02:00', 'In', '08:11:57'),
-  p(29, '12/16/2026', 'Wednesday', '19:13:57', 'Out'),
-  p(30, '12/17/2026', 'Thursday', '10:58:37', 'In', '08:20:41'),
-  p(31, '12/17/2026', 'Thursday', '19:19:18', 'Out'),
-  p(32, '12/18/2026', 'Friday', '11:09:45', 'In', '08:00:31'),
-  p(33, '12/18/2026', 'Friday', '19:10:16', 'Out'),
+  p(28, '12/16/2026', 'Wednesday', '11:05:00', 'In', '08:10:00'),
+  p(29, '12/16/2026', 'Wednesday', '19:15:00', 'Out'),
+  p(30, '12/17/2026', 'Thursday', '10:55:00', 'In', '08:20:00'),
+  p(31, '12/17/2026', 'Thursday', '19:15:00', 'Out'),
+  p(32, '12/18/2026', 'Friday', '11:10:00', 'In', '08:00:00'),
+  p(33, '12/18/2026', 'Friday', '19:10:00', 'Out'),
   note(34, '12/19/2026', 'Saturday', 'Alternate Saturday - Approved [ Alternate Saturday ]'),
-  p(35, '12/21/2026', 'Monday', '11:09:17', 'In'),
-  { cells: ['', 'Total', '112:5 (112)', '112:5', '0'], wfh: false }
+  p(35, '12/21/2026', 'Monday', '11:10:00', 'In'),
+  { cells: ['', 'Total', '120:0 (120)', '120:0', '0'], wfh: false }
 ];
 
 export const specialRows = [

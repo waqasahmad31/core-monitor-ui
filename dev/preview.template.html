@@ -144,7 +144,7 @@ app-personal-info-widget{display:block}
       <div class="gp-page" id="pageAtt">
         <h1>Attendance</h1>
         <div class="gp-filters">
-          <div><label>Select Member</label><div class="box">20020 : WAQAS AHMAD</div></div>
+          <div><label>Select Member</label><div class="box">10001 : SAMPLE EMPLOYEE</div></div>
           <div><label>Date Criteria</label><div class="box">Month to Date</div></div>
           <button class="gp-btn gp-btn-primary" type="button">Submit</button>
         </div>
@@ -166,18 +166,18 @@ app-personal-info-widget{display:block}
       </div>
       <div class="gp-page" id="pageTl" hidden>
         <h1>Timeline</h1>
-        <p class="tl-note">Widget portal ke kisi card, row ya label ko nahi chhoota. Profile card bilkul waisa hai. Widget sirf is card ka text parhta hai, aur us ka card page ke upar alag layer mein hai.</p>
+        <p class="tl-note">The widget does not touch any portal card, row or label. The profile card is unchanged; the widget only reads its text and draws its own card in a separate layer above the page.</p>
         <div class="dash">
           <div class="card prof">
             <app-personal-info-widget>
-              <div class="pi-head"><span class="pi-av" aria-hidden="true"></span><div><b>Waqas Ahmad</b><small>Senior Software Engineer, 20020</small></div></div>
+              <div class="pi-head"><span class="pi-av" aria-hidden="true"></span><div><b>Sample Employee</b><small>Software Engineer, 10001</small></div></div>
               <div class="pi-row"><span>Last Check In: <b id="mIn">-</b></span><span>Shift Time: 04:00 PM</span><span>Last Check Out: <b id="mOut">-</b></span></div>
               <div class="time-check"><span>Actual Time: <b id="mAct">0:00:00</b></span><span>Active Time: <b id="mActv">0:00:00</b></span></div>
               <div class="pi-links"><span>Secure Vault</span><span>More Info</span></div>
             </app-personal-info-widget>
           </div>
-          <div class="card"><h3>Co-Workers</h3><p>Portal ka apna card, waisa hi.</p></div>
-          <div class="card"><h3>Supervisor</h3><p>Portal ka apna card, waisa hi.</p></div>
+          <div class="card"><h3>Co-Workers</h3><p>The portal's own card, unchanged.</p></div>
+          <div class="card"><h3>Supervisor</h3><p>The portal's own card, unchanged.</p></div>
         </div>
       </div>
     </div>
@@ -186,9 +186,9 @@ app-personal-info-widget{display:block}
 
   <aside class="pt-rail" aria-label="Preview controls">
     <h2>Preview controls</h2>
-    <p class="sub">Development ke liye. Yeh page <code>dist</code> wali asal build chalata hai, mock portal aur simulated clock par.</p>
+    <p class="sub">For development. This page runs the real <code>dist</code> build on a mock portal with a simulated clock.</p>
     <div class="pt-field">
-      <label for="scn">Scenario (aaj)</label>
+      <label for="scn">Scenario (today)</label>
       <select id="scn"></select>
       <div class="pt-desc" id="scnDesc"></div>
     </div>
@@ -226,8 +226,8 @@ app-personal-info-widget{display:block}
         <button class="pt-btn" type="button" data-open="settings">Settings</button>
       </div>
     </div>
-    <button class="pt-btn" type="button" id="resetPrefs">Widget settings reset karein</button>
-    <p class="pt-note">Card page khulte hi neeche left par Compact size mein hota hai, koi click nahi. Card ke Settings tab se "Full details" kar sakte hain. Header pakar kar kahin bhi khinch sakte hain. "–" se minimize hota hai aur dock details ke saath dikhta hai; dock par click ya <b>Alt+Shift+A</b> se card wapas. "Abhi check-in nahi" scenario mein 4:00 PM limit tak ka countdown dekhein.</p>
+    <button class="pt-btn" type="button" id="resetPrefs">Reset widget settings</button>
+    <p class="pt-note">The card shows at the bottom left in Compact size as soon as the page opens, with no click. Switch to "Full details" in the card's Settings tab. Drag the header to move it. "–" minimizes it to a dock with details; click the dock or press <b>Alt+Shift+A</b> to bring the card back. The "Not checked in" scenario shows the countdown to the 4:00 PM limit.</p>
   </aside>
 </div>
 
@@ -251,16 +251,16 @@ app-personal-info-widget{display:block}
   var T=pktToday();
   // Today's punches per scenario: [dayOffset, time, In/Out, wfh] ; 'SL' / 'NOTE' = approved row
   var S={
-    live:{name:'On shift',now:[0,'14:20:31'],desc:'11:09 par check-in. Live portal wali situation: 3:11:14 worked.',rows:[[0,'11:09:17','In']]},
-    brk:{name:'On break',now:[0,'13:32:00'],desc:'9:02 se 1:05 tak kaam, abhi bahar.',rows:[[0,'09:02:10','In'],[0,'13:05:40','Out']]},
-    back:{name:'Break ke baad wapas',now:[0,'15:30:00'],desc:'Do sessions, beech mein 42 minute ka break.',rows:[[0,'09:02:10','In'],[0,'13:05:40','Out'],[0,'13:48:05','In']]},
-    over:{name:'Overtime',now:[0,'17:12:30'],desc:'8 ghante poore, abhi bhi on shift.',rows:[[0,'09:00:00','In']]},
-    none:{name:'Abhi check-in nahi',now:[0,'09:40:00'],desc:'Aaj ka koi punch nahi.',rows:[]},
-    done:{name:'Din mukammal',now:[0,'17:30:00'],desc:'8:05 kaam karke check-out.',rows:[[0,'09:00:00','In'],[0,'17:05:00','Out']]},
-    wfh:{name:'Office + WFH',now:[0,'16:00:00'],desc:'Subah office, dopehar ke baad WFH (set-purple row).',rows:[[0,'10:00:00','In'],[0,'13:00:00','Out'],[0,'14:00:00','In',true]]},
-    sl:{name:'Short leave approved',now:[0,'15:00:00'],desc:'Aaj ki short leave row. Widget note dikhata hai, hisaab khud nahi badalta.',rows:[[0,'13:00:00','In'],[0,'SL']]},
-    note:{name:'Alternate Saturday (aaj)',now:[0,'12:00:00'],desc:'Aaj ke din par portal ki approved row (bg-success).',rows:[[0,'NOTE','Alternate Saturday - Approved [ Alternate Saturday ]']]},
-    night:{name:'Raat ki shift (midnight cross)',now:[1,'01:30:00'],desc:'Kal raat 8 baje check-in, abhi raat 1:30. Kaam pichle din ka gina jata hai.',rows:[[0,'20:00:00','In']],base:-1}
+    live:{name:'On shift',now:[0,'14:20:31'],desc:'Checked in at 11:09. Same as the live portal: 3:11:14 worked.',rows:[[0,'11:09:17','In']]},
+    brk:{name:'On break',now:[0,'13:32:00'],desc:'Worked 9:02 to 1:05, out now.',rows:[[0,'09:02:10','In'],[0,'13:05:40','Out']]},
+    back:{name:'Back after a break',now:[0,'15:30:00'],desc:'Two sessions with a 42-minute break.',rows:[[0,'09:02:10','In'],[0,'13:05:40','Out'],[0,'13:48:05','In']]},
+    over:{name:'Overtime',now:[0,'17:12:30'],desc:'8 hours done, still on shift.',rows:[[0,'09:00:00','In']]},
+    none:{name:'Not checked in',now:[0,'09:40:00'],desc:'No punches today.',rows:[]},
+    done:{name:'Day complete',now:[0,'17:30:00'],desc:'Checked out after 8:05.',rows:[[0,'09:00:00','In'],[0,'17:05:00','Out']]},
+    wfh:{name:'Office + WFH',now:[0,'16:00:00'],desc:'Office in the morning, WFH in the afternoon (set-purple row).',rows:[[0,'10:00:00','In'],[0,'13:00:00','Out'],[0,'14:00:00','In',true]]},
+    sl:{name:'Short leave approved',now:[0,'15:00:00'],desc:'A short leave row today. The widget shows a note; it does not change the hours.',rows:[[0,'13:00:00','In'],[0,'SL']]},
+    note:{name:'Alternate Saturday (today)',now:[0,'12:00:00'],desc:'An approved portal row for today (bg-success).',rows:[[0,'NOTE','Alternate Saturday - Approved [ Alternate Saturday ]']]},
+    night:{name:'Night shift (past midnight)',now:[1,'01:30:00'],desc:'Checked in at 8 PM yesterday, now 1:30 AM. The work counts for the previous day.',rows:[[0,'20:00:00','In']],base:-1}
   };
   var cur='live', speed=1, anchorReal=Date.now(), anchorSim=0;
   window.__EGPST_CLOCK__=function(){return anchorSim+(Date.now()-anchorReal)*speed};

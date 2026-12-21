@@ -6,9 +6,13 @@ import { statsOf, limitNote, GAP_H } from '../core/calc.js';
 
 function trackHTML(S) {
   if (S.firstIn == null) {
-    return S.source === 'portal'
-      ? '<div class="empty">The shift track is built from the punches on the Attendance Record page.<br><button type="button" data-a="goatt">Open Attendance Record</button></div>'
-      : '';
+    if (S.source !== 'portal' || !(S.worked > 0)) return '';
+    // Portal values only (no punches): one bar from the check-in to the leave time.
+    const pc = Math.min(100, S.worked / S.shift * 100), ot = S.rem < 0;
+    return '<div class="track"><div class="seg' + (ot ? ' ot' : '') + '" style="left:0;width:' + pc + '%"></div>' +
+      (S.live && !ot ? '<div class="seg rest" style="left:' + pc + '%;width:' + (100 - pc) + '%"></div><div class="needle" style="left:' + pc + '%"></div>' : '') + '</div>' +
+      '<div class="ticks" aria-hidden="true"><span class="l" style="left:0">' + (S.inLabel ? 'In ' + esc(S.inLabel) : '') + '</span>' +
+      '<span class="r" style="left:100%">' + (S.live ? 'Leave ' + tod(S.leave) : esc(S.outLabel ? 'Out ' + S.outLabel : '')) + '</span></div>';
   }
   const end = S.st === 'over' ? S.t : S.st === 'live' ? S.leave : Math.max(S.lastOut || S.firstIn, S.firstIn + S.shift + S.breaks);
   const a = S.firstIn, span = Math.max(60, end - a);
@@ -29,12 +33,20 @@ function trackHTML(S) {
   if (S.live) h += '<div class="needle" style="left:' + pct(S.t) + '%"></div>';
   const np = pct(S.t);
   let tk = '<span class="l" style="left:0">' + tod(a) + '</span>';
-  if (S.live && np > 16 && np < 84) tk += '<span class="now" style="left:' + np + '%">Now ' + tod(S.t) + '</span>';
+  if (S.live && np > 26 && np < 70) tk += '<span class="now" style="left:' + np + '%">Now ' + tod(S.t) + '</span>';
   tk += '<span class="r" style="left:100%">' + tod(end) + '</span>';
   const lg = '<span><i></i>Office</span>' + (S.wfh ? '<span><i class="wfh"></i>WFH</span>' : '') + '<span><i class="brk"></i>Break</span>' +
     (S.st === 'live' ? '<span><i class="rest"></i>Remaining</span>' : '') + (S.st === 'over' ? '<span><i class="ot"></i>Overtime</span>' : '');
   return '<div class="track" role="img" aria-label="Shift track: started ' + tod(a) + ', ' + dur(S.worked) + ' worked' + (S.leave ? ', leave at ' + tod(S.leave) : '') + '">' + h + '</div>' +
-    '<div class="ticks" aria-hidden="true">' + tk + '</div><div class="legend" aria-hidden="true">' + lg + '</div>';
+    '<div class="ticks" aria-hidden="true">' + tk + '</div>' + (state.prefs.cardSize !== 'compact' ? '<div class="legend" aria-hidden="true">' + lg + '</div>' : '');
+}
+
+// Key number tiles: [label, value, class, note under the value]
+function tiles(items) {
+  return '<dl class="tiles">' + items.map(function (i) {
+    return '<div class="tile"><dt>' + esc(i[0]) + '</dt><dd class="' + (i[2] || '') + '">' + i[1] + '</dd>' +
+      (i[3] ? '<dd class="nt">' + i[3] + '</dd>' : '') + '</div>';
+  }).join('') + '</dl>';
 }
 
 export function renderToday(S, fr) {
@@ -51,12 +63,13 @@ export function renderToday(S, fr) {
   const full = pr.cardSize !== 'compact';
   if (K.todayShell !== S.source + pr.cardSize) {
     K.todayShell = S.source + pr.cardSize;
-    K.kv = K.track = K.bans = K.portal = null;
+    K.kv = K.tiles = K.track = K.bans = K.portal = null;
     p.innerHTML = '<div class="hero"><div><div class="big" data-k="big"></div><div class="biglbl" data-k="biglbl"></div></div><div class="hero-r"><small data-k="leavelbl"></small><b data-k="leave"></b></div></div>' +
-      '<div class="prog"><div class="prog-t" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100" data-k="progbar"><i data-k="prog"></i></div><span data-k="pct"></span></div>' +
       '<div data-k="bans"></div>' +
-      '<h3>Shift track</h3><div data-k="track"></div>' +
-      '<h3>' + (full ? 'Today in detail' : 'Key numbers') + '</h3><div data-k="kv"></div>' +
+      '<section class="trk" data-k="trk" role="progressbar" aria-label="Shift progress" aria-valuemin="0" aria-valuemax="100">' +
+        '<div class="trk-h"><span>Shift progress</span><b data-k="pct"></b></div><div data-k="track"></div></section>' +
+      '<div data-k="tiles"></div>' +
+      (full ? '<h3>More details</h3><div data-k="kv"></div>' : '') +
       (full && S.source !== 'portal' ? '<h3>Sessions <small data-k="sessn"></small></h3><div data-k="sess"></div><h3>Breaks <small data-k="brkn"></small></h3><div data-k="brk"></div>' : '') +
       (full ? '<h3>Portal values <small data-k="pat"></small></h3><div data-k="portal"></div>' : '');
   }
@@ -71,8 +84,7 @@ export function renderToday(S, fr) {
   else { big = '+' + dur(S.t - S.limit, pr.seconds); lbl = 'Past the check-in limit'; ll = 'Limit was'; lv = tod(S.limit); }
   put($('[data-k=big]'), big); put($('[data-k=biglbl]'), lbl); put($('[data-k=leavelbl]'), ll); put($('[data-k=leave]'), lv);
   const pc = Math.round(Math.min(1, S.worked / S.shift) * 100);
-  $('[data-k=prog]').style.width = pc + '%';
-  $('[data-k=progbar]').setAttribute('aria-valuenow', String(pc));
+  $('[data-k=trk]').setAttribute('aria-valuenow', String(pc));
   put($('[data-k=pct]'), pc + '%');
 
   // notes
@@ -88,30 +100,36 @@ export function renderToday(S, fr) {
   }
 
   const th = trackHTML(S);
-  if (K.track !== th) { K.track = th; $('[data-k=track]').innerHTML = th; }
+  if (K.track !== th) { K.track = th; $('[data-k=track]').innerHTML = th; $('[data-k=trk]').hidden = !th; }
 
-  // detail values
-  let lastPunch = S.live ? 'In at ' + tod(S.sessions.length ? S.sessions[S.sessions.length - 1].a : null) : S.lastOut != null ? tod(S.lastOut) : (S.outLabel || '—');
-  if (S.source === 'portal') lastPunch = S.live ? 'On shift' : (S.outLabel ? 'Out ' + S.outLabel : '—');
+  // Key numbers (compact and full): Actual Time, Active Time, Check-In, Check-Out, Remaining, Breaks
+  const P = state.portal && state.portal.work === fr.work ? state.portal : null;
   const firstIn = S.firstIn != null ? S.firstIn : parse12(S.inLabel);
-  let items = [
-    ['Worked', dur(S.worked, true)],
-    [S.rem >= 0 ? 'Remaining' : 'Overtime', dur(Math.abs(S.rem), true), S.rem < 0 ? 'warn' : ''],
-    [S.st === 'over' ? 'Shift ended' : 'Expected out', S.st === 'over' ? tod(S.t + S.rem) : S.live ? tod(S.leave) : '—', 'pri'],
-    ['First check-in', S.firstIn != null ? tod(S.firstIn) : esc(S.inLabel || '—')],
-    ['Last punch', esc(lastPunch)],
-    ['Sessions', S.source === 'portal' ? '—' : String(S.sessions.length)],
-    ['Breaks', S.breakN == null ? '—' : S.breakN + '<small>' + dur(S.breaks) + ' total</small>'],
-    ['Longest session', S.longest == null ? '—' : dur(S.longest)],
-    ['Office time', S.wfh == null ? '—' : dur(S.worked - S.wfh)],
-    ['WFH time', S.wfh == null ? '—' : dur(S.wfh)],
-    ['Check-in limit', tod(S.limit) + '<small>' + esc(limitNote(S)) + '</small>', firstIn != null && firstIn > S.limit ? 'warn' : ''],
-    ['Progress', pc + '%' + (S.rem > 0 ? '<small>' + dur(S.rem) + ' to go</small>' : '')]
+  const lastIn = S.sessions.length ? S.sessions[S.sessions.length - 1].a : null;
+  const checkInNote = S.sessions.length > 1 ? 'last in ' + tod(lastIn) : firstIn != null ? limitNote(S) : 'by ' + tod(S.limit);
+  const checkOut = S.live ? '<span class="live-c">On shift</span>'
+    : S.lastOut != null ? tod(S.lastOut) : esc(S.outLabel || '\u2014');
+  const tileItems = [
+    ['Actual Time', dur(S.worked, true), '', S.source === 'portal' ? 'portal, live' : 'from punches'],
+    ['Active Time', P && P.actv != null ? dur(P.actv, true) : '\u2014', '', P && P.actv != null ? 'read ' + clockOf(P.at) : 'open Timeline'],
+    ['Remaining', S.rem >= 0 ? dur(S.rem, true) : '0:00:00', S.rem >= 0 ? 'pri' : 'warn', S.rem >= 0 ? (S.live ? 'leave ' + tod(S.leave) : '') : '+' + dur(-S.rem) + ' overtime'],
+    ['Check-In', S.firstIn != null ? tod(S.firstIn) : esc(S.inLabel || '\u2014'), firstIn != null && firstIn > S.limit ? 'warn' : '', esc(checkInNote)],
+    ['Check-Out', checkOut, '', S.live ? 'not yet' : S.st === 'away' ? 'on a break' : ''],
+    ['Breaks', S.breakN == null ? '\u2014' : String(S.breakN), '', S.breakN ? dur(S.breaks) + ' total' : S.breakN === 0 ? 'none yet' : 'needs punches']
   ];
-  if (!full) items = [items[0], items[1], items[2], items[6]];
+  const tl = tiles(tileItems);
+  if (K.tiles !== tl) { K.tiles = tl; $('[data-k=tiles]').innerHTML = tl; }
+  if (!full) return;
+  const items = [
+    [S.st === 'over' ? 'Shift ended' : 'Expected out', S.st === 'over' ? tod(S.t + S.rem) : S.live ? tod(S.leave) : '\u2014'],
+    ['Sessions', S.source === 'portal' ? '\u2014' : String(S.sessions.length)],
+    ['Longest session', S.longest == null ? '\u2014' : dur(S.longest)],
+    ['Office time', S.wfh == null ? '\u2014' : dur(S.worked - S.wfh)],
+    ['WFH time', S.wfh == null ? '\u2014' : dur(S.wfh)],
+    ['Check-in limit', tod(S.limit) + '<small>' + esc(limitNote(S)) + '</small>', firstIn != null && firstIn > S.limit ? 'warn' : '']
+  ];
   const kh = kv(items);
   if (K.kv !== kh) { K.kv = kh; $('[data-k=kv]').innerHTML = kh; }
-  if (!full) return;
 
   // sessions and breaks
   if (S.source !== 'portal') {
@@ -133,7 +151,6 @@ export function renderToday(S, fr) {
   }
 
   // portal values (Timeline profile card)
-  const P = state.portal && state.portal.work === fr.work ? state.portal : null;
   put($('[data-k=pat]'), P ? 'Timeline profile card, ' + clockOf(P.at) : '');
   let ph;
   if (!P) {

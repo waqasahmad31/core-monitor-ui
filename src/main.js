@@ -104,9 +104,9 @@ function tick() {
   put($('[data-k=status]'), STATUS[S.st]);
   put($('[data-k=title]'), dayLabel(fr.ymd));
   put($('[data-k=hsub]'), p.shiftH + 'h shift, ' + p.tz);
-  put($('[data-k=foot]'), S.source === 'table' ? 'Live from the Attendance Record table. Estimate only.'
-    : S.source === 'portal' ? 'From the Timeline profile card, read ' + clockOf(S.at) + '.'
-    : S.source === 'cache' ? 'From the Attendance Record, read ' + clockOf(S.at) + '.' : 'No data loaded yet today.');
+  put($('[data-k=foot]'), S.source === 'table' ? 'Live from Attendance Record'
+    : S.source === 'portal' ? 'From the Timeline card, ' + clockOf(S.at)
+    : S.source === 'cache' ? 'From Attendance Record, ' + clockOf(S.at) : 'No data yet today');
   if (state.curTab === 'today') renderToday(S, fr);
   else if (state.curTab === 'history') renderHistory(S, fr);
   else renderSettings();
@@ -117,9 +117,11 @@ function applyPrefs() { configureTime({ tz: state.prefs.tz, clock: state.prefs.c
 function setPref(k, v) { state.prefs[k] = v; store.set('prefs', state.prefs); applyPrefs(); emitPrefs(); tick(); }
 function resetPrefs() { state.prefs = Object.assign({}, DEFAULTS); store.set('prefs', state.prefs); applyPrefs(); emitPrefs(); tick(); }
 
+// Started by the one-line rule: EGPST.start();  Safe to call twice (two rules, or a module and a paste).
 function start() {
-  if (window.EGPST) return; // already running (e.g. two rules enabled)
-  if (location.host !== PORTAL_HOST && !PREVIEW) return;
+  if (window.__EGPST_RUNNING__) return VERSION;
+  if (location.host !== PORTAL_HOST && !PREVIEW) return 'not on ' + PORTAL_HOST;
+  window.__EGPST_RUNNING__ = true;
   state.prefs = loadPrefs();
   state.isOpen = state.prefs.view !== 'dock';
   state.hist = store.get('history', null);
@@ -139,9 +141,11 @@ function start() {
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
   if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', tick);
 
-  window.EGPST = { version: VERSION, setPref: setPref, resetPrefs: resetPrefs, open: state.actions.open };
+  window.EGPST = { version: VERSION, start: start, setPref: setPref, resetPrefs: resetPrefs, open: state.actions.open };
   function boot() { tick(); setInterval(tick, 1000); emitPrefs(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  return VERSION;
 }
 
-start();
+// Loading this file only defines EGPST; the rule decides when it runs.
+if (!window.__EGPST_RUNNING__) window.EGPST = { version: VERSION, start: start };

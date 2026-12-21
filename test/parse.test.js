@@ -6,12 +6,12 @@ import { liveRows, specialRows } from './fixtures/live-table.js';
 test('live table: dates, notes, Actual hour(s) on the In row, Total row', () => {
   const raw = readRows(liveRows);
   assert.deepEqual(raw.order, ['12/16/2026', '12/17/2026', '12/18/2026', '12/19/2026', '12/21/2026']);
-  assert.equal(raw.byDate['12/17/2026'].actual, 8 * 3600 + 20 * 60 + 41);
+  assert.equal(raw.byDate['12/17/2026'].actual, 8 * 3600 + 20 * 60);
   assert.equal(raw.byDate['12/17/2026'].punches.length, 2);
   assert.deepEqual(raw.byDate['12/19/2026'].notes, ['Alternate Saturday - Approved [ Alternate Saturday ]']);
   assert.equal(raw.byDate['12/19/2026'].punches.length, 0);
   assert.equal(raw.byDate['12/21/2026'].actual, null);
-  assert.equal(raw.total, '112:5 (112)');
+  assert.equal(raw.total, '120:0 (120)');
 });
 
 test('special rows: short leave note, WFH class, junk skipped', () => {

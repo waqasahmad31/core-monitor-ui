@@ -31,6 +31,8 @@ for (const [name, re] of rules) {
   if (hit) { failed++; console.log('FAIL  ' + name + '  (found: ' + JSON.stringify(hit[0]) + ')'); }
   else console.log('ok    ' + name);
 }
+const nonAscii = src.match(/[^\x00-\x7f]/);
+console.log((nonAscii ? 'FAIL  ' : 'ok    ') + 'ASCII only (safe to copy with any PowerShell encoding)' + (nonAscii ? '  (found: ' + JSON.stringify(nonAscii[0]) + ')' : '')); if (nonAscii) failed++;
 const header = /^\/\/ ==UserScript==[\s\S]*?@match\s+https:\/\/globalportal\.mtbc\.com\/\*[\s\S]*?\/\/ ==\/UserScript==/.test(src);
 console.log((header ? 'ok    ' : 'FAIL  ') + 'userscript header with @match for the portal only'); if (!header) failed++;
 const kb = Buffer.byteLength(src) / 1024;
