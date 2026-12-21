@@ -2,18 +2,34 @@
 
 A personal attendance tool for Global Portal (eGP). On every portal page it shows a live card with the shift countdown, the time to leave, a shift track, the key numbers, and the full history from Attendance Record. It never changes or hides anything on the portal.
 
-**Version:** 0.10.1 (1.0.0 after QA on the portal)
+**Version:** 0.11.0 (1.0.0 after QA on the portal)
 
 ## What it does
 
-- **Card, no click needed:** opens at the bottom left in Compact size. Drag the header to move it; the position is remembered.
-- **Key numbers (Compact and Full):** Actual Time, Active Time, Check-In, Check-Out, Remaining and Breaks.
-- **Today:** countdown, Leave at, and one shift progress bar: sessions, breaks and overtime when the punches are loaded, otherwise check-in to leave time from the Timeline values. Full size (Settings) adds expected out, sessions, longest session, office and WFH time, the check-in limit, session and break tables, and the portal's own values with the difference.
+- **Card, no click needed:** opens at the bottom left in Compact size. Drag the header to move it; the position is remembered. Header buttons switch light/dark and Compact/Full, and minimize the card.
+- **Today:** countdown with Leave at (as a number and bar, or a progress ring), status chips (break timer after a check-out, "Leave in N min" in the last 10 minutes, a check mark when the shift completes), one shift progress bar, and key number tiles with icons: Actual Time, Active Time, Remaining, Check-In, Check-Out, Breaks. Below them, this week's hours against the weekly target. Full size adds expected out, sessions, longest session, office and WFH time, the check-in limit, session and break tables, and the portal's own values with the difference.
 - **Check-in limit:** the portal's "Shift Time" (for example 4:00 PM) is the latest check-in time for developers. Before check-in the card counts down to it; after check-in it shows how early or late you were.
-- **History:** this week's 7 days, a summary of the loaded period (days worked, total, average, average check-in and check-out, days meeting the shift, short days, notes, WFH, missing check-outs, late check-ins), a daily hours chart and a table of days.
+- **History:** this week's 7 days, a summary of the loaded period, a daily hours chart, a month calendar, and the day table with filters (All, Short, Notes, WFH, Late), days grouped by week with totals, a header that stays in view, details for a day on click, and CSV export.
+- **Settings:** 12 themes (Auto, Light, Dark, Portal, Ocean, Forest, Rose, Midnight, Nord, Graphite, Glass, High contrast), accent colour, spacing, text size, countdown style; shift, card and reminder options; a test reminder and an optional chime; a switch for every optional feature; export, import and clearing of data.
 - **Reminder:** a browser notification (or an on-page message) 10 minutes before the shift ends.
-- **Settings:** 6 themes, latest check-in, shift length, 12 or 24 hour clock, seconds, reminder, timezone, card size, position, minimize, dock size.
-- **Minimize:** "–" turns the card into a small dock with the countdown and Leave at. Click the dock or press Alt+Shift+A to bring the card back.
+- **Minimize:** "–" or M turns the card into a small dock with a progress ring, the countdown and Leave at. Click the dock or press Alt+Shift+A to bring the card back.
+- **Keyboard:** while the card has focus, 1, 2 and 3 switch tabs and M minimizes.
+
+### Feature switches (Settings > Features)
+
+| Switch | Default |
+|---|---|
+| Animations (always off when Windows asks for reduced motion) | On |
+| Explanations on hover | On |
+| Peek mode (card turns see-through while the pointer is elsewhere) | Off |
+| Break timer | On |
+| This week on Today | On |
+| Group days by week (History) | On |
+| Calendar (History) | On |
+| Keyboard shortcuts | On |
+| Progress ring in the dock | On |
+
+Sound (with the reminder) is off by default and lives under Notifications.
 
 ## What it does not do
 
@@ -48,7 +64,7 @@ The rule holds one line of JavaScript. The code comes from a module that User Ja
 4. **Save, enable the rule, and refresh the portal with Ctrl+F5.** The card appears at the bottom left.
 5. **Load the data once.** Open Attendance Record (More Info on the Timeline profile card) to load today's punches and the history. Opening Timeline reads the portal's Actual and Active time.
 
-**Check:** in the browser console (F12), `EGPST.version` returns the installed version, for example `'0.10.1'`.
+**Check:** in the browser console (F12), `EGPST.version` returns the installed version, for example `'0.11.0'`.
 
 Loading the module alone starts nothing; only `EGPST.start();` does. Calling it twice still shows one card.
 
@@ -75,13 +91,13 @@ cd egp-shift-tracker
 npm run verify
 ```
 
-Expected: `# pass 25`, `# fail 0`, then `Built dist/egp-shift-tracker.user.js ...`, and finally `All checks passed`.
+Expected: `# pass 26`, `# fail 0`, then `Built dist/egp-shift-tracker.user.js ...`, and finally `All checks passed`.
 
 | Command | Purpose |
 |---|---|
 | `npm test` | Unit tests (`node --test`) |
 | `npm run build` | Builds `dist\egp-shift-tracker.user.js` and `dev\preview.html` |
-| `npm run check` | No network, eval, token or cookies; ASCII only; header; size budget (80 KB) |
+| `npm run check` | No network, eval, token or cookies; ASCII only; header; size budget (140 KB) |
 | `npm run verify` | All three in order |
 
 **Dev preview:** after `npm run build`, open `dev\preview.html` in a browser. It runs the real build on a mock portal with a simulated clock (scenarios, clock speed, Attendance and Dashboard pages, themes). The preview hooks (`__EGPST_PREVIEW__`, `__EGPST_CLOCK__`) are ignored on the portal.
@@ -94,12 +110,12 @@ src\
   core\parse.js        Attendance Record rows -> work days, punches, notes, Actual hours
   core\calc.js         punches -> sessions -> summary, check-in limit note
   core\portal.js       Timeline profile card text -> Actual / Active / Last Check In/Out / Shift Time
-  core\history.js      week, period summary, calendar
+  core\history.js      week, period summary, calendar, filters, week groups, CSV
   app\store.js         settings and caches (localStorage, egpst.*)
   app\state.js         shared runtime state
-  app\reminder.js      end-of-shift reminder
-  ui\styles.css        tokens and 6 themes (Shadow DOM only)
-  ui\dom.js            helpers, escaping
+  app\reminder.js      end-of-shift reminder, toast, chime
+  ui\styles.css        tokens, 12 themes, accents, animations (Shadow DOM only)
+  ui\dom.js            helpers, escaping, themes, icons, morph()
   ui\root.js           <egpst-root>, card, drag, tabs, settings events
   ui\dock.js           minimized dock
   ui\today.js          Today tab

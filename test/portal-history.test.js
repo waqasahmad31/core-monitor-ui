@@ -51,3 +51,32 @@ test('history: late check-ins counted against the limit', () => {
   assert.equal(m.missing, 1);
   assert.equal(m.done, 3);
 });
+
+test('history helpers: status, filters, week groups, calendar blanks, CSV', async () => {
+  const { dayStatus, filterDays, weekGroups, heatCells, toCSV } = await import('../src/core/history.js');
+  const sh = 8 * H;
+  const days = [
+    { date: '12/15/2026', dayName: 'Tuesday', hours: 8 * H + 60, sessions: 1, firstIn: 10 * H, lastOut: 18 * H + 60, notes: [], wfh: 0 },
+    { date: '12/16/2026', dayName: 'Wednesday', hours: 7 * H, sessions: 1, firstIn: 12 * H, lastOut: 19 * H, notes: [], wfh: 2 * H },
+    { date: '12/19/2026', dayName: 'Saturday', hours: null, sessions: 0, notes: ['Alternate Saturday - Approved'], wfh: 0 },
+    { date: '12/21/2026', dayName: 'Monday', hours: 3 * H, sessions: 1, firstIn: 11 * H, open: true, today: true, notes: [], wfh: 0 }
+  ];
+  assert.deepEqual(days.map(d => dayStatus(d, sh)), ['met', 'short', 'note', 'live']);
+  assert.equal(filterDays(days, 'short', sh, 16 * H).length, 1);
+  assert.equal(filterDays(days, 'notes', sh, 16 * H).length, 1);
+  assert.equal(filterDays(days, 'wfh', sh, 16 * H).length, 1);
+  assert.equal(filterDays(days, 'late', sh, 11 * H).length, 1, 'only the 12:00 check-in is after 11:00');
+  const g = weekGroups(days, sh);
+  assert.deepEqual(g.map(x => x.mon), [[2026, 12, 21], [2026, 12, 14]], 'newest week first, keyed by Monday');
+  assert.equal(g[1].total, 15 * H + 60);
+  assert.equal(g[1].diff, 60 - H, '+1 min and -1 h');
+  assert.equal(g[0].done, 0, 'today in progress is not a completed day');
+  assert.equal(heatCells([{ date: '12/16/2026' }]).filter(x => x === null).length, 2, 'Wednesday starts after two blanks');
+  const csv = toCSV([days[0], days[2]], sh, { tod: s => String(s / H), dur: s => String(Math.round(s / 60)), sdur: s => (s >= 0 ? '+' : '') + Math.round(s / 60) });
+  const lines = csv.trim().split('\r\n');
+  assert.equal(lines.length, 3);
+  assert.ok(lines[0].startsWith('Date,Day,Check-in'));
+  assert.ok(lines[1].includes(',+1,'), 'vs shift for a completed day');
+  assert.ok(lines[2].endsWith('Alternate Saturday - Approved'));
+  assert.equal(toCSV([{ date: '1', notes: ['a, "b"'] }], sh, { tod: String, dur: String, sdur: String }).split('\r\n')[1].split(',').slice(-2).join(','), '"a, ""b"""');
+});

@@ -6,12 +6,12 @@ import { configureTime, frame, dayLabel, clockOf } from './core/time.js';
 import { rowsFromTable, readRows, workDays } from './core/parse.js';
 import { sessionsOf, statsOf, sessionSummary, portalSummary, unknownSummary } from './core/calc.js';
 import { readPortalText } from './core/portal.js';
-import { buildRoot, setOpen, placeCard } from './ui/root.js';
-import { $, put, themeName, darkMQ, STATUS } from './ui/dom.js';
+import { buildRoot, setOpen, placeCard, renderQuick } from './ui/root.js';
+import { $, put, themeName, darkMQ, STATUS, isDark, motionOn, reduceMQ } from './ui/dom.js';
 import { renderDock } from './ui/dock.js';
 import { renderToday } from './ui/today.js';
 import { renderHistory } from './ui/panel-history.js';
-import { renderSettings } from './ui/settings.js';
+import { renderSettings, settingsAction } from './ui/settings.js';
 
 const PORTAL_HOST = 'globalportal.mtbc.com';
 const ATT_ROUTE = '#/time-absence/attendence-record';
@@ -110,12 +110,17 @@ function tick() {
   const fr = frame(nowMs()), S = pick(fr), p = state.prefs;
   remind(S, fr);
   if (document.hidden) return;
-  const w = $('.w'); if (w.getAttribute('data-t') !== themeName()) w.setAttribute('data-t', themeName());
+  applyLook();
   renderDock(S);
-  if (state.lastStatus !== S.st) { put($('[data-k=live]'), 'Attendance status: ' + STATUS[S.st]); state.lastStatus = S.st; }
+  if (state.lastStatus !== S.st) {
+    // Seen live: the shift just completed (not on a page load that starts after it).
+    if (state.lastStatus === 'live' && (S.st === 'over' || S.st === 'done')) state.doneFlash = Date.now();
+    put($('[data-k=live]'), 'Attendance status: ' + STATUS[S.st]); state.lastStatus = S.st;
+  }
   $('.drawer').hidden = !state.isOpen;
   if (!state.isOpen) return;
   placeCard(S);
+  renderQuick();
   put($('[data-k=status]'), STATUS[S.st]);
   put($('[data-k=title]'), dayLabel(fr.ymd));
   put($('[data-k=hsub]'), p.shiftH + 'h shift, ' + p.tz);
@@ -127,6 +132,19 @@ function tick() {
   else if (state.curTab === 'history') renderHistory(S, fr);
   else renderSettings();
   if (body.scrollTop !== top) body.scrollTop = top;
+}
+
+// Theme, accent, density, text size and motion as attributes on the wrapper; CSS does the rest.
+function applyLook() {
+  const p = state.prefs, w = $('.w');
+  const look = [themeName(), isDark() ? 1 : 0, p.accent, p.density, p.textSize, motionOn() ? 1 : 0].join('|');
+  if (state.keys.look === look) return;
+  state.keys.look = look;
+  w.setAttribute('data-t', themeName());
+  if (isDark()) w.setAttribute('data-dark', ''); else w.removeAttribute('data-dark');
+  w.setAttribute('data-acc', p.accent); w.setAttribute('data-density', p.density);
+  w.style.setProperty('--z', String((+p.textSize || 100) / 100));
+  w.classList.toggle('noanim', !motionOn());
 }
 
 function emitPrefs() { try { window.dispatchEvent(new CustomEvent('egpst:prefs', { detail: Object.assign({}, state.prefs) })); } catch (e) { /* old browser */ } }
@@ -144,7 +162,12 @@ function start() {
   state.hist = store.get('history', null);
   state.portal = store.get('portal', null);
   applyPrefs();
-  state.actions = { setPref: setPref, resetPrefs: resetPrefs, tick: tick, open: function (tab) { if (state.root) setOpen(true, tab || 'today', true); } };
+  state.actions = { setPref: setPref, resetPrefs: resetPrefs, tick: tick, extra: settingsAction, nowMs: nowMs,
+    open: function (tab) { if (state.root) setOpen(true, tab || 'today', true); },
+    clearData: function () {
+      ['today', 'history', 'portal', 'reminded'].forEach(function (k) { store.del(k); });
+      state.day = state.hist = state.portal = null; state.tableSig = null; state.portalText = ''; state.keys = {}; tick();
+    } };
 
   document.addEventListener('keydown', function (e) {
     if (!(e.altKey && e.shiftKey && (e.code === 'KeyA' || e.key === 'A' || e.key === 'a'))) return;
@@ -157,6 +180,7 @@ function start() {
   window.addEventListener('resize', function () { state.keys.place = null; tick(); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
   if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', tick);
+  if (reduceMQ && reduceMQ.addEventListener) reduceMQ.addEventListener('change', function () { state.keys.look = null; tick(); });
 
   window.EGPST = { version: VERSION, start: start, setPref: setPref, resetPrefs: resetPrefs, open: state.actions.open };
   function boot() { tick(); setInterval(tick, 1000); emitPrefs(); }

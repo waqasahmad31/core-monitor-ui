@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.11.0 — 21 Dec 2026
+
+Design and features update for all tabs.
+
+- **Icons:** inline SVG icons for the tabs, header buttons, tiles, sections and buttons. No icon files or fonts are loaded.
+- **Header:** quick buttons for light/dark and Compact/Full next to minimize.
+- **Animations:** sliding tab indicator, tab fade, card and dock pop-in, a gliding progress needle and bars, a highlight when Active Time, Check-In, Check-Out or Breaks change, a pulse in the last 10 minutes, a drawn check mark when the shift completes, and a loading skeleton. Off with the Animations switch or when Windows asks for reduced motion.
+- **Effects:** tile and card hover lift, gradient progress bars, Glass theme with background blur, optional Peek mode.
+- **Themes:** 12 (new: Portal, Forest, Rose, Midnight, Nord, Glass), an accent colour picker, spacing (Comfortable/Compact) and text size (90/100/110%).
+- **Today:** progress ring view (option), break timer, "Leave in N min" chip, shift-complete chip, this week's hours against the weekly target, tooltips on every tile.
+- **History:** filters with counts, days grouped by week with totals, a header that stays in view, details for a day on click, a month calendar, CSV export.
+- **Settings:** sections (Appearance, Shift, Card, Notifications, Features, Data), theme cards, accent swatches, switches for every optional feature, notification permission status, a test reminder, an optional chime, export/import of settings, clearing of cached data.
+- **Dock:** progress ring with the status colour.
+- **Keyboard:** 1, 2, 3 and M while the card has focus.
+- Rendering: the card is updated in place (`morph()`), so the 1-second tick no longer rebuilds tiles and bars; hover, focus and animations stay smooth.
+- The empty-state buttons are gone; the hints point to More Info on the Timeline profile card.
+- Size budget raised to 140 KB (the build is about 118 KB, unminified).
+
 ## 0.10.1 — 21 Dec 2026
 
 - Fix: the Settings and History tabs were rebuilt every second on Timeline (the portal's profile card updates its Actual Time each second), which closed an open dropdown and reset the scroll position. New data now refreshes only the views that use it; Settings re-renders only when a setting changes.

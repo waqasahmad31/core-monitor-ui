@@ -60,3 +60,62 @@ export function histModel(hist, S, fr, ctx) {
   }).length * shift;
   return m;
 }
+
+// One status per day for the calendar and filters: live | miss | met | short | note | null (no record).
+export function dayStatus(d, shift) {
+  if (!d || d.empty) return null;
+  if (d.today && d.open) return 'live';
+  if (d.open) return 'miss';
+  if (d.hours != null && d.sessions) return d.hours >= shift ? 'met' : 'short';
+  if (d.notes && d.notes.length) return 'note';
+  return null;
+}
+
+// History filters: all | short | notes | wfh | late
+export function filterDays(days, f, shift, limit) {
+  return days.filter(function (d) {
+    if (f === 'short') return dayStatus(d, shift) === 'short';
+    if (f === 'notes') return !!(d.notes && d.notes.length);
+    if (f === 'wfh') return d.wfh > 0;
+    if (f === 'late') return d.firstIn != null && d.firstIn > limit;
+    return true;
+  });
+}
+
+// Days grouped by week (Monday first), newest week first. total and diff count completed days only.
+export function weekGroups(days, shift) {
+  const map = {}, order = [];
+  days.forEach(function (d) {
+    const ymd = parseKey(d.date), mon = dkey(addDay(ymd, -((dow(ymd) + 6) % 7)));
+    if (!map[mon]) { map[mon] = { mon: parseKey(mon), days: [], total: 0, diff: 0, done: 0 }; order.push(mon); }
+    const g = map[mon];
+    g.days.push(d);
+    if (d.hours != null && d.sessions && !d.open) { g.total += d.hours; g.diff += d.hours - shift; g.done++; }
+  });
+  return order.sort(function (a, b) { return keyNum(b) - keyNum(a); }).map(function (k) {
+    map[k].days.sort(function (a, b) { return keyNum(b.date) - keyNum(a.date); });
+    return map[k];
+  });
+}
+function keyNum(k) { const a = parseKey(k); return a[0] * 10000 + a[1] * 100 + a[2]; }
+
+// The calendar grid: blanks before the first date so columns are Monday to Sunday.
+export function heatCells(cal) {
+  if (!cal || !cal.length) return [];
+  const first = cal[0].ymd || parseKey(cal[0].date), lead = (dow(first) + 6) % 7, out = [];
+  for (let i = 0; i < lead; i++) out.push(null);
+  return out.concat(cal);
+}
+
+// CSV of the loaded period (oldest first). fmt: { tod, dur } so the file uses the same clock format as the card.
+export function toCSV(days, shift, fmt) {
+  const q = function (v) { const s = v == null ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['Date', 'Day', 'Check-in', 'Check-out', 'Hours', 'vs shift', 'Sessions', 'Breaks', 'Break time', 'WFH time', 'Note'];
+  const rows = days.map(function (d) {
+    const done = d.hours != null && !d.open;
+    return [d.date, d.dayName || '', d.firstIn != null ? fmt.tod(d.firstIn) : '', d.open && !d.today ? 'Missing' : d.lastOut != null ? fmt.tod(d.lastOut) : '',
+      d.hours != null ? fmt.dur(d.hours) : '', done && d.sessions ? fmt.sdur(d.hours - shift) : '', d.sessions || 0, d.breakN || 0,
+      d.breaks ? fmt.dur(d.breaks) : '', d.wfh ? fmt.dur(d.wfh) : '', (d.notes || []).join('; ')].map(q).join(',');
+  });
+  return [head.join(',')].concat(rows).join('\r\n') + '\r\n';
+}

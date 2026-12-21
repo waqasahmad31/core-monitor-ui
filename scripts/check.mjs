@@ -8,7 +8,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const file = join(ROOT, 'dist', 'egp-shift-tracker.user.js');
 const src = readFileSync(file, 'utf8');
 const body = src.slice(src.indexOf('(function () {'));
-const BUDGET_KB = 80;  // unminified; no minifier, so the file stays readable before you paste it
+const BUDGET_KB = 140;  // unminified; no minifier, so the file stays readable before you paste it
 
 const rules = [
   ['no network: fetch()', /\bfetch\s*\(/],
